@@ -203,7 +203,7 @@ class YTMusicClient:
                  "original", "club", "edit", "extended", "radio", "version"}
         title_words = (
             {w for w in re.sub(r"[^a-z0-9 ]", " ", title.lower()).split()
-             if w not in _STOP and len(w) > 2}
+             if w not in _STOP and len(w) > 1}
             if title else set()
         )
         artist_kw = self._artist_keyword(artist) if artist else ""
@@ -238,11 +238,14 @@ class YTMusicClient:
 
                 snippet = vid.get("snippet", {})
 
-                # 2. Title word overlap
+                # 2. Title word overlap — require at least 2 matching words when
+                # the title has 2+ significant words, to avoid single-word false
+                # matches (e.g. "Do It Again" → "Drinking Again" via "again")
                 if title_words:
                     yt_title = snippet.get("title", "").lower()
                     yt_words = set(re.sub(r"[^a-z0-9 ]", " ", yt_title).split())
-                    if not (title_words & yt_words):
+                    min_overlap = min(2, len(title_words))
+                    if len(title_words & yt_words) < min_overlap:
                         continue
 
                 # 3. Artist keyword in channel name
